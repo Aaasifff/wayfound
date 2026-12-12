@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+.wf-serif {
+  font-family: "Fraunces", serif;
+}
+.wf-mono {
+  font-family: "IBM Plex Mono", monospace;
+}
+.wf-focus:focus-visible {
+  outline: 2px solid #d98e3d;
+  outline-offset: 2px;
+}
+button:not(:disabled) {
+  cursor: pointer;
+}

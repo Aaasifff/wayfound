@@ -96,6 +96,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [data, setData] = useState(null);
+  const guide = data?.guide;
 
   async function explore(place) {
     const target = (place ?? destination).trim();
@@ -107,36 +108,16 @@ export default function App() {
     setError(null);
     setData(null);
 
-    const system = `You are a well-traveled local fixer who writes spare, concrete, non-generic notes for visitors. Respond with ONLY raw JSON, no markdown fences, no commentary, matching exactly this shape:
-{"destination":"string","tagline":"string, max 12 words, evocative not salesy","bestTimeToVisit":"string, max 6 words","localInsight":"one sentence, concrete habit or behavior that helps someone blend in like a local","popularPlaces":[{"name":"string","note":"max 16 words, specific, not a brochure line"} x3],"hiddenGems":[{"name":"string","note":"max 16 words, why it's overlooked or what makes it worth the detour"} x3],"localRules":[{"rule":"max 16 words, a real custom, etiquette point, or legal rule worth knowing"} x4],"packages":[{"tier":"Budget","hotelType":"string","priceRange":"string per night with currency","includes":"max 14 words"},{"tier":"Comfort","hotelType":"string","priceRange":"string per night with currency","includes":"max 14 words"},{"tier":"Luxury","hotelType":"string","priceRange":"string per night with currency","includes":"max 14 words"}]}
-Be specific to the actual place. Never invent fake business names presented as certain fact; if unsure, describe the type of place instead of naming one.`;
-
-    const user = `Destination: ${target}. Traveler's preferred trip style for emphasis: ${tripStyle}.`;
-
     try {
-      const response = await fetch("https://api.anthropic.com/v1/messages", {
+      const response = await fetch("/api/guide", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-6",
-          max_tokens: 1000,
-          system,
-          messages: [{ role: "user", content: user }],
-        }),
+        body: JSON.stringify({ destination: target, tripStyle }),
       });
-
-      if (!response.ok) throw new Error("Request failed");
-      const json = await response.json();
-      const text = json.content
-        .map((block) => (block.type === "text" ? block.text : ""))
-        .join("");
-
-      const start = text.indexOf("{");
-      const end = text.lastIndexOf("}");
-      if (start === -1 || end === -1) throw new Error("No JSON in response");
-      const parsed = JSON.parse(text.slice(start, end + 1));
-      setData(parsed);
-    } catch (e) {
+      const reply = await response.json();
+      if (response.ok) setData(reply);
+      else setError(reply.error);
+    } catch {
       setError("Couldn't reach the guide. Try again in a moment.");
     } finally {
       setLoading(false);
@@ -158,18 +139,6 @@ Be specific to the actual place. Never invent fake business names presented as c
         minHeight: "100vh",
       }}
     >
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
-        .wf-serif { font-family: 'Fraunces', serif; }
-        .wf-mono { font-family: 'IBM Plex Mono', monospace; }
-        .wf-compass { animation: wf-spin 1.6s linear infinite; }
-        @media (prefers-reduced-motion: reduce) {
-          .wf-compass { animation: none; }
-        }
-        @keyframes wf-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        .wf-focus:focus-visible { outline: 2px solid ${INK}; outline-offset: 2px; }
-      `}</style>
-
       {/* Hero */}
       <header
         className="relative overflow-hidden px-6 sm:px-10 pt-12 pb-16"
@@ -202,6 +171,8 @@ Be specific to the actual place. Never invent fake business names presented as c
             <input
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
+              maxLength={100}
+              aria-label="Destination"
               placeholder="Where to — city, region, island…"
               className="wf-focus flex-1 px-4 py-3 text-sm sm:text-base rounded-none border"
               style={{
@@ -213,6 +184,7 @@ Be specific to the actual place. Never invent fake business names presented as c
             <select
               value={tripStyle}
               onChange={(e) => setTripStyle(e.target.value)}
+              aria-label="Trip style"
               className="wf-focus px-3 py-3 text-sm border wf-mono"
               style={{ backgroundColor: PARCHMENT, color: CHARCOAL, borderColor: SAGE }}
             >
@@ -233,6 +205,7 @@ Be specific to the actual place. Never invent fake business names presented as c
           </form>
 
           <button
+            type="button"
             onClick={surpriseMe}
             disabled={loading}
             className="wf-focus mt-4 inline-flex items-center gap-2 text-sm underline disabled:opacity-60"
@@ -256,6 +229,7 @@ Be specific to the actual place. Never invent fake business names presented as c
 
         {error && !loading && (
           <div
+            role="alert"
             className="flex items-start gap-3 p-5 border mb-10"
             style={{ borderColor: CLAY, backgroundColor: "#F7E9E3" }}
           >
@@ -282,23 +256,29 @@ Be specific to the actual place. Never invent fake business names presented as c
 
         {data && !loading && (
           <div className="space-y-14">
+            {data.demo && (
+              <p className="p-3 border text-sm" style={{ borderColor: CLAY, color: CLAY }}>
+                Demo mode: this is one fixed, hand-written sample for Hoi An, whatever place you
+                enter. Add a Claude API key to get real guides.
+              </p>
+            )}
             {/* Overview */}
             <section>
               <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
-                <h2 className="wf-serif text-3xl font-semibold">{data.destination}</h2>
+                <h2 className="wf-serif text-3xl font-semibold">{guide.destination}</h2>
                 <span
                   className="wf-mono text-xs uppercase tracking-wide px-3 py-1 border"
                   style={{ borderColor: SAGE, color: SAGE }}
                 >
-                  best time · {data.bestTimeToVisit}
+                  best time · {guide.bestTimeToVisit}
                 </span>
               </div>
               <p className="wf-serif italic text-lg mb-4" style={{ color: CHARCOAL }}>
-                {data.tagline}
+                {guide.tagline}
               </p>
               <div className="flex items-start gap-2 text-sm" style={{ color: SAGE }}>
                 <Sparkles size={16} className="mt-0.5 shrink-0" />
-                <span>{data.localInsight}</span>
+                <span>{guide.localInsight}</span>
               </div>
             </section>
 
@@ -310,7 +290,7 @@ Be specific to the actual place. Never invent fake business names presented as c
                 Popular waypoints
               </h3>
               <div className="grid sm:grid-cols-3 gap-4">
-                {data.popularPlaces?.map((p, i) => (
+                {guide.popularPlaces.map((p, i) => (
                   <div key={i} className="p-4 border" style={{ borderColor: "#D8D2C2" }}>
                     <MapPin size={16} style={{ color: AMBER }} className="mb-2" />
                     <p className="font-semibold text-sm mb-1">{p.name}</p>
@@ -328,7 +308,7 @@ Be specific to the actual place. Never invent fake business names presented as c
                 Hidden trails
               </h3>
               <div className="grid sm:grid-cols-3 gap-4">
-                {data.hiddenGems?.map((p, i) => (
+                {guide.hiddenGems.map((p, i) => (
                   <div
                     key={i}
                     className="p-4 border border-dashed"
@@ -355,10 +335,10 @@ Be specific to the actual place. Never invent fake business names presented as c
                   <span className="wf-mono text-xs uppercase tracking-wide">field notice</span>
                 </div>
                 <ul className="space-y-2.5">
-                  {data.localRules?.map((r, i) => (
+                  {guide.localRules.map((r, i) => (
                     <li key={i} className="text-sm flex gap-2">
                       <span style={{ color: CLAY }}>—</span>
-                      <span>{r.rule}</span>
+                      <span>{r}</span>
                     </li>
                   ))}
                 </ul>
@@ -371,11 +351,12 @@ Be specific to the actual place. Never invent fake business names presented as c
                 Trip packages
               </h3>
               <div className="grid sm:grid-cols-3 gap-4">
-                {data.packages?.map((pkg, i) => {
-                  const active = pkg.tier === tripStyle;
+                {TIERS.map((tier) => {
+                  const pkg = guide.packages[tier.toLowerCase()];
+                  const active = tier === tripStyle;
                   return (
                     <div
-                      key={i}
+                      key={tier}
                       className="relative p-5 border flex flex-col gap-2"
                       style={{
                         borderColor: active ? INK : "#D8D2C2",
@@ -387,7 +368,7 @@ Be specific to the actual place. Never invent fake business names presented as c
                         className="absolute -top-3 -right-3"
                         style={{ backgroundColor: PARCHMENT }}
                       >
-                        <Seal size={56}>{pkg.tier}</Seal>
+                        <Seal size={56}>{tier}</Seal>
                       </div>
                       <Tent size={16} style={{ color: AMBER }} />
                       <p className="font-semibold text-sm">{pkg.hotelType}</p>
