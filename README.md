@@ -2,6 +2,8 @@
 
 ![CI](https://github.com/Aaasifff/wayfound/actions/workflows/ci.yml/badge.svg)
 
+![Wayfound in demo mode](docs/screenshot.png)
+
 Type a place and get a short field guide: sights, quieter spots, local customs and a rough budget
 for three trip styles. Claude writes the guide, a small server checks its shape, and a React page
 shows it.
