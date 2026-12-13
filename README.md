@@ -66,5 +66,5 @@ judge how good Claude's guides are.
 
 ## Background
 
-Wayfound began as a single-file Claude artifact, which is the first commit. That version only
-worked inside Claude's own viewer.
+Wayfound began as a single-file page, which is the first commit. The current version runs as its
+own app.
